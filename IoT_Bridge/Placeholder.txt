@@ -1,0 +1,1 @@
+Well this is a placeholder file in IoT_Bridge folder which is assigned to "Than".
