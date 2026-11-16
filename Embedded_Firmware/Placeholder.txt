@@ -1,1 +1,0 @@
-Well this is a placeholder file in Embedded_Firmware folder which is assigned to "Search".
