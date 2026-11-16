@@ -1,0 +1,50 @@
+# -------------------------------------------------------------------------
+# STM32CubeIDE & Embedded Toolchain Build Artifacts
+# -------------------------------------------------------------------------
+**/Debug/
+**/Release/
+*.o
+*.d
+*.su
+*.elf
+*.bin
+*.hex
+*.map
+*.list
+*.axf
+
+# STM32CubeIDE / Eclipse Workspace & Local Configs
+.metadata/
+**/.settings/
+**/*.launch
+
+# -------------------------------------------------------------------------
+# IoT Bridge (ESP32 / PlatformIO / Arduino)
+# -------------------------------------------------------------------------
+**/.pio/
+**/build/
+*.sketch/
+
+# -------------------------------------------------------------------------
+# Frontend (Web Dashboard / Node.js)
+# -------------------------------------------------------------------------
+**/node_modules/
+**/dist/
+.env
+.env.local
+.env.*.local
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# -------------------------------------------------------------------------
+# Operating System & Editor Files
+# -------------------------------------------------------------------------
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.swp
+*~
