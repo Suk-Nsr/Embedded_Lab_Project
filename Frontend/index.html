@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>ParcelGuard</title>
+  <meta name="theme-color" content="#f2f2f7" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="ParcelGuard" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="stage">
+    <div class="phone">
+      <div class="screen">
+        <header class="app-header">
+          <div>
+            <p class="eyebrow">Front door box</p>
+            <h1>ParcelGuard</h1>
+          </div>
+          <span id="devicePill" class="pill pill-muted"><span class="dot"></span><span id="deviceText">Connecting</span></span>
+        </header>
+
+        <!-- Tamper alert -->
+        <section id="alertBanner" class="alert" role="alert" hidden>
+          <div class="alert-row">
+            <svg aria-hidden="true" viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
+            <div>
+              <p class="alert-title" id="alertTitle">Tampering Detected</p>
+              <p class="alert-detail" id="alertDetail">Box was shaken. Siren is on.</p>
+            </div>
+          </div>
+          <button class="btn btn-white" data-cmd="M">Mute Siren</button>
+        </section>
+
+        <!-- Offline notice -->
+        <section id="offlineBanner" class="notice" hidden>
+          <p class="notice-title">Box is offline</p>
+          <p class="notice-detail" id="offlineDetail">Waiting for the box to reconnect…</p>
+        </section>
+
+        <!-- Status tiles -->
+        <div class="tiles">
+          <article class="tile" id="parcelCard">
+            <div class="tile-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5"/><path d="M12 13v8"/></svg>
+            </div>
+            <p class="tile-label">Parcel</p>
+            <p class="tile-value" id="parcelText">—</p>
+            <p class="tile-meta" id="parcelMeta">&nbsp;</p>
+          </article>
+          <article class="tile" id="securityCard">
+            <div class="tile-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            </div>
+            <p class="tile-label">Security</p>
+            <p class="tile-value" id="securityText">—</p>
+            <p class="tile-meta" id="securityMeta">&nbsp;</p>
+          </article>
+        </div>
+
+        <!-- Actions -->
+        <div class="actions">
+          <button class="btn btn-primary" data-cmd="R">Parcel Collected</button>
+          <button class="btn btn-outline-danger" data-cmd="T">Panic Siren</button>
+        </div>
+        <p class="cmd-status" id="cmdStatus" aria-live="polite"></p>
+
+        <!-- Activity -->
+        <section class="panel">
+          <div class="panel-head">
+            <h2>Activity</h2>
+            <button class="link-btn" id="toggleEvents" type="button">See all</button>
+          </div>
+          <ul class="events" id="eventList">
+            <li class="empty">No events yet</li>
+          </ul>
+        </section>
+      </div>
+    </div>
+
+    <!-- Demo-only simulator (sits beside the phone on a computer) -->
+    <aside class="sim" id="simPanel" hidden>
+      <p class="sim-title">Demo mode</p>
+      <p class="sim-sub">Pretends to be the STM32 box</p>
+      <div class="sim-buttons">
+        <button class="btn btn-sim" data-sim="dropParcel">Drop parcel</button>
+        <button class="btn btn-sim" data-sim="knock">Knock / shake box</button>
+        <button class="btn btn-sim" data-sim="removeParcel">Press B1 (take parcel)</button>
+        <button class="btn btn-sim" data-sim="toggleDevice" id="toggleDeviceBtn">Unplug device</button>
+      </div>
+    </aside>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
