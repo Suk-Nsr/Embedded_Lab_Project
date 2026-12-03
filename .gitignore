@@ -24,6 +24,7 @@
 **/.pio/
 **/build/
 *.sketch/
+**/secrets.h
 
 # -------------------------------------------------------------------------
 # Frontend (Web Dashboard / Node.js)
