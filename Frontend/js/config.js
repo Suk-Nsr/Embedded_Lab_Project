@@ -7,11 +7,11 @@
 // You can also force mock mode with ?mock=1 in the URL.
 
 export const firebaseConfig = {
-  apiKey: "",
-  authDomain: "",
-  databaseURL: "", // e.g. https://parcelguard-xxxx-default-rtdb.asia-southeast1.firebasedatabase.app
-  projectId: "",
-  appId: "",
+  apiKey: "AIzaSyC3OHgBD05mmC9CwoNayYAu1vNhn8b48j8",
+  authDomain: "iot-bridge-and-cloud.firebaseapp.com",
+  databaseURL: "https://iot-bridge-and-cloud-default-rtdb.asia-southeast1.firebasedatabase.app", // e.g. https://parcelguard-xxxx-default-rtdb.asia-southeast1.firebasedatabase.app
+  projectId: "iot-bridge-and-cloud",
+  appId: "1:621473162552:web:2ad8185b1d1c282d580dcd",
 };
 
 // Root path in Realtime Database (see ../SCHEMA.md)
