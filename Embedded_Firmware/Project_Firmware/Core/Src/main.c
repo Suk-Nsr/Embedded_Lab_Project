@@ -38,7 +38,9 @@
 
 /* Private macro -------------------------------------------------------------*/
 /* USER CODE BEGIN PM */
-
+// PA8 (BUZZER) ตั้งเป็น Output Open-Drain คุมฝั่งกราวด์ (LOW = ดัง, HIGH/Hi-Z = ดับ)
+#define BUZZER_ON()  HAL_GPIO_WritePin(BUZZER_GPIO_Port, BUZZER_Pin, GPIO_PIN_RESET)
+#define BUZZER_OFF() HAL_GPIO_WritePin(BUZZER_GPIO_Port, BUZZER_Pin, GPIO_PIN_SET)
 /* USER CODE END PM */
 
 /* Private variables ---------------------------------------------------------*/
@@ -109,9 +111,9 @@ int main(void)
   MX_USART2_UART_Init();
   MX_USART1_UART_Init();
   /* USER CODE BEGIN 2 */
-  HAL_GPIO_WritePin(GPIOA, GPIO_PIN_8, GPIO_PIN_SET);
+  BUZZER_ON();
   HAL_Delay(200);
-  HAL_GPIO_WritePin(GPIOA, GPIO_PIN_8, GPIO_PIN_RESET);
+  BUZZER_OFF();
 
   HAL_UART_Receive_IT(&huart1, &uart1_rx_byte, 1);
 
@@ -154,7 +156,7 @@ int main(void)
 
 					  if (!alarm_active)
 					  {
-						  HAL_GPIO_WritePin(GPIOA, GPIO_PIN_8, GPIO_PIN_SET);
+						  BUZZER_ON();
 						  beep_end_tick = now + 150; // Beep สั้น 150ms ยืนยันพัสดุเข้า
 					  }
 
@@ -181,7 +183,7 @@ int main(void)
 				  HAL_GPIO_WritePin(GPIOA, LD2_Pin, GPIO_PIN_RESET); // ดับไฟสีเขียว
 
 				  // ส่งเสียง Beep สั้นแจ้งเตือนนำพัสดุออก
-				  HAL_GPIO_WritePin(GPIOA, GPIO_PIN_8, GPIO_PIN_SET);
+				  BUZZER_ON();
 				  beep_end_tick = now + 150;
 
 				  snprintf(uart1_tx_buf, sizeof(uart1_tx_buf), "EVENT: PARCEL_OUT | P:0,V:0,A:%d\r\n", alarm_active ? 1 : 0);
@@ -205,7 +207,7 @@ int main(void)
 		{
 		  siren_toggle_tick = now;
 		  siren_pin_state = !siren_pin_state;
-		  HAL_GPIO_WritePin(GPIOA, GPIO_PIN_8, siren_pin_state ? GPIO_PIN_SET : GPIO_PIN_RESET);
+		  if (siren_pin_state) { BUZZER_ON(); } else { BUZZER_OFF(); }
 		}
 	  }
 	  else
@@ -213,7 +215,7 @@ int main(void)
 		if (beep_end_tick != 0 && now >= beep_end_tick)
 		{
 		  beep_end_tick = 0;
-		  HAL_GPIO_WritePin(GPIOA, GPIO_PIN_8, GPIO_PIN_RESET);
+		  BUZZER_OFF();
 		}
 	  }
 
@@ -372,12 +374,12 @@ static void MX_GPIO_Init(void)
   GPIO_InitStruct.Pull = GPIO_NOPULL;
   HAL_GPIO_Init(B1_GPIO_Port, &GPIO_InitStruct);
 
-  /*Configure GPIO pins : LD2_Pin BUZZER_Pin */
-  GPIO_InitStruct.Pin = LD2_Pin|BUZZER_Pin;
+  /*Configure GPIO pin : LD2_Pin */
+  GPIO_InitStruct.Pin = LD2_Pin;
   GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
   GPIO_InitStruct.Pull = GPIO_NOPULL;
   GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
-  HAL_GPIO_Init(GPIOA, &GPIO_InitStruct);
+  HAL_GPIO_Init(LD2_GPIO_Port, &GPIO_InitStruct);
 
   /*Configure GPIO pin : VIBRATION_SENSOR_Pin */
   GPIO_InitStruct.Pin = VIBRATION_SENSOR_Pin;
@@ -385,10 +387,17 @@ static void MX_GPIO_Init(void)
   GPIO_InitStruct.Pull = GPIO_PULLUP;
   HAL_GPIO_Init(VIBRATION_SENSOR_GPIO_Port, &GPIO_InitStruct);
 
+  /*Configure GPIO pin : BUZZER_Pin */
+  GPIO_InitStruct.Pin = BUZZER_Pin;
+  GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_OD;
+  GPIO_InitStruct.Pull = GPIO_NOPULL;
+  GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_HIGH;
+  HAL_GPIO_Init(BUZZER_GPIO_Port, &GPIO_InitStruct);
+
   /*Configure GPIO pin : PARCEL_SENSOR_Pin */
   GPIO_InitStruct.Pin = PARCEL_SENSOR_Pin;
   GPIO_InitStruct.Mode = GPIO_MODE_INPUT;
-  GPIO_InitStruct.Pull = GPIO_PULLUP;
+  GPIO_InitStruct.Pull = GPIO_NOPULL;
   HAL_GPIO_Init(PARCEL_SENSOR_GPIO_Port, &GPIO_InitStruct);
 
   /* EXTI interrupt init*/
@@ -396,6 +405,9 @@ static void MX_GPIO_Init(void)
   HAL_NVIC_EnableIRQ(EXTI0_IRQn);
 
   /* USER CODE BEGIN MX_GPIO_Init_2 */
+  // ปิดเสียง Buzzer ไว้ก่อนทันทีหลัง Init (Open-Drain: SET = ดับ)
+  BUZZER_OFF();
+
   // เริ่มต้นตั้งค่า EN เป็น LOW (0) เพื่อปิดเซนเซอร์ไว้ก่อน (Active HIGH)
   HAL_GPIO_WritePin(PARCEL_EN_GPIO_Port, PARCEL_EN_Pin, GPIO_PIN_RESET);
 
@@ -430,7 +442,7 @@ void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
     {
       alarm_active = false;
       siren_pin_state = false;
-      HAL_GPIO_WritePin(GPIOA, GPIO_PIN_8, GPIO_PIN_RESET);
+      BUZZER_OFF();
     }
     else if (uart1_rx_byte == 'T' || uart1_rx_byte == 't')
     {
