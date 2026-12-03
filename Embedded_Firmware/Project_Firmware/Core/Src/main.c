@@ -38,9 +38,9 @@
 
 /* Private macro -------------------------------------------------------------*/
 /* USER CODE BEGIN PM */
-// PA8 (BUZZER) ตั้งเป็น Output Open-Drain คุมฝั่งกราวด์ (LOW = ดัง, HIGH/Hi-Z = ดับ)
-#define BUZZER_ON()  HAL_GPIO_WritePin(BUZZER_GPIO_Port, BUZZER_Pin, GPIO_PIN_RESET)
-#define BUZZER_OFF() HAL_GPIO_WritePin(BUZZER_GPIO_Port, BUZZER_Pin, GPIO_PIN_SET)
+// PA8 (BUZZER) ตั้งเป็น Output Push-Pull 3.3V (HIGH = ดัง, LOW = ดับ)
+#define BUZZER_ON()  HAL_GPIO_WritePin(BUZZER_GPIO_Port, BUZZER_Pin, GPIO_PIN_SET)
+#define BUZZER_OFF() HAL_GPIO_WritePin(BUZZER_GPIO_Port, BUZZER_Pin, GPIO_PIN_RESET)
 /* USER CODE END PM */
 
 /* Private variables ---------------------------------------------------------*/
@@ -398,7 +398,7 @@ static void MX_GPIO_Init(void)
 
   /*Configure GPIO pin : BUZZER_Pin */
   GPIO_InitStruct.Pin = BUZZER_Pin;
-  GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_OD;
+  GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
   GPIO_InitStruct.Pull = GPIO_NOPULL;
   GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
   HAL_GPIO_Init(BUZZER_GPIO_Port, &GPIO_InitStruct);
@@ -414,7 +414,7 @@ static void MX_GPIO_Init(void)
   HAL_NVIC_EnableIRQ(EXTI0_IRQn);
 
   /* USER CODE BEGIN MX_GPIO_Init_2 */
-  // ปิดเสียง Buzzer ไว้ก่อนทันทีหลัง Init (Open-Drain: SET = ดับ)
+  // ปิดเสียง Buzzer ไว้ก่อนทันทีหลัง Init (Push-Pull: RESET = ดับ)
   BUZZER_OFF();
 
   // เริ่มต้นตั้งค่า EN เป็น LOW (0) เพื่อปิดเซนเซอร์ไว้ก่อน (Active HIGH)

@@ -20,12 +20,14 @@ static const char* WIFI_HOSTNAME = "ParcelGuard-ESP32S3";
 
 // Reconnect & status logging intervals (milliseconds)
 static const unsigned long WIFI_RETRY_INTERVAL_MS      = 10000UL;
-static const unsigned long WIFI_STATUS_LOG_INTERVAL_MS = 10000UL;
+static const unsigned long WIFI_CONNECTING_LOG_MS      = 2000UL;
+static const unsigned long WIFI_STATUS_LOG_INTERVAL_MS = 5000UL;
 
 // ============================================================================
 // Wi-Fi State Tracking
 // ============================================================================
 static bool          wifiWasConnected       = false;
+static bool          serialWasOpen          = false;
 static unsigned long lastReconnectAttemptMs = 0;
 static unsigned long lastStatusLogMs        = 0;
 static unsigned long reconnectCount         = 0;
@@ -47,6 +49,32 @@ static const char* wifiStatusToString(wl_status_t status) {
 }
 
 /**
+ * Print banner and current connection details to Serial Monitor.
+ */
+void printWiFiStatusBanner() {
+  Serial.println();
+  Serial.println(F("========================================"));
+  Serial.println(F(" ParcelGuard ESP32-S3 — Wi-Fi Bridge"));
+  Serial.println(F("========================================"));
+  Serial.printf("[WiFi] MAC Address : %s\n", WiFi.macAddress().c_str());
+
+  if (strcmp(WIFI_SSID, "YOUR_WIFI_SSID") == 0) {
+    Serial.println(F("[WiFi] WARNING: Edit secrets.h with your real Wi-Fi SSID & password!"));
+  }
+
+  if (WiFi.status() == WL_CONNECTED) {
+    Serial.printf("[WiFi] Connected to \"%s\"\n", WIFI_SSID);
+    Serial.printf("[WiFi] IP Address  : %s\n", WiFi.localIP().toString().c_str());
+    Serial.printf("[WiFi] Gateway     : %s\n", WiFi.gatewayIP().toString().c_str());
+    Serial.printf("[WiFi] RSSI        : %d dBm\n", (int)WiFi.RSSI());
+  } else {
+    Serial.printf("[WiFi] Connecting to \"%s\" (status: %s)...\n",
+                  WIFI_SSID,
+                  wifiStatusToString(WiFi.status()));
+  }
+}
+
+/**
  * Initialize Wi-Fi in Station (STA) mode and start the first connection attempt.
  */
 void initWiFi() {
@@ -56,22 +84,13 @@ void initWiFi() {
   WiFi.setSleep(false);         // Keep Wi-Fi responsive for upcoming Firebase stream
   WiFi.setHostname(WIFI_HOSTNAME);
 
-  Serial.println();
-  Serial.println(F("========================================"));
-  Serial.println(F(" ParcelGuard ESP32-S3 — Wi-Fi Bridge"));
-  Serial.println(F("========================================"));
-  Serial.printf("[WiFi] MAC Address : %s\n", WiFi.macAddress().c_str());
-
-  if (strcmp(WIFI_SSID, "YOUR_WIFI_SSID") == 0) {
-    Serial.println(F("[WiFi] WARNING: Replace WIFI_SSID and WIFI_PASSWORD before testing!"));
-  }
-
-  Serial.printf("[WiFi] Connecting to \"%s\"...\n", WIFI_SSID);
   WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
 
   wifiWasConnected       = false;
   lastReconnectAttemptMs = millis();
   lastStatusLogMs        = millis();
+
+  printWiFiStatusBanner();
 }
 
 /**
@@ -119,6 +138,12 @@ bool maintainWiFi() {
 
     WiFi.disconnect(false);
     WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
+    lastStatusLogMs = now;
+  } else if (now - lastStatusLogMs >= WIFI_CONNECTING_LOG_MS) {
+    lastStatusLogMs = now;
+    Serial.printf("[WiFi] Waiting for \"%s\" (status: %s)...\n",
+                  WIFI_SSID,
+                  wifiStatusToString(status));
   }
 
   return false;
@@ -137,16 +162,33 @@ bool isWiFiConnected() {
 void setup() {
   Serial.begin(115200);
 
-  // Bounded wait for ESP32-S3 USB CDC Serial Monitor (max 2 s so headless boot never hangs)
+  // Bounded wait for ESP32-S3 USB CDC Serial Monitor (max 3 s so headless boot never hangs)
   unsigned long serialWaitStart = millis();
-  while (!Serial && (millis() - serialWaitStart < 2000UL)) {
+  while (!Serial && (millis() - serialWaitStart < 3000UL)) {
     delay(10);
   }
 
   initWiFi();
+  serialWasOpen = (bool)Serial;
 }
 
 void loop() {
+  // Reprint banner automatically when Serial Monitor opens late on USB CDC
+  bool serialOpenNow = (bool)Serial;
+  if (serialOpenNow && !serialWasOpen) {
+    delay(100);
+    printWiFiStatusBanner();
+  }
+  serialWasOpen = serialOpenNow;
+
+  // Or press Enter in Serial Monitor anytime to print the banner & status on demand
+  if (Serial.available() > 0) {
+    while (Serial.available() > 0) {
+      Serial.read();
+    }
+    printWiFiStatusBanner();
+  }
+
   bool connected = maintainWiFi();
 
   // Future integration hooks (Tasks 18-20):
