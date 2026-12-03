@@ -50,6 +50,7 @@ UART_HandleTypeDef huart2;
 /* USER CODE BEGIN PV */
 volatile bool alarm_active = false;
 volatile bool vibration_triggered = false;
+volatile bool remote_reset_requested = false;
 volatile uint32_t last_exti_tick = 0;
 
 bool parcel_present = false;
@@ -136,6 +137,9 @@ int main(void)
 	  // 1. ตรวจจับพัสดุหย่อนลงกล่อง พร้อมตัวกรองสัญญาณรบกวน (Noise Glitch Filter >= 60ms)
 	  if (!parcel_present)
 	  {
+		  // หากมีคำสั่ง 'R' เข้ามาขณะกล่องว่างอยู่แล้ว ให้เคลียร์ทิ้ง (ไม่ส่ง PARCEL_OUT ซ้ำ)
+		  remote_reset_requested = false;
+
 		  // เมื่อมีวัตถุตัดผ่านหน้าเซนเซอร์ (ขา PB4 อ่านได้ LOW)
 		  if (HAL_GPIO_ReadPin(PARCEL_SENSOR_GPIO_Port, PARCEL_SENSOR_Pin) == GPIO_PIN_RESET)
 		  {
@@ -171,25 +175,30 @@ int main(void)
 			  detecting_drop = false;
 		  }
 	  }
-	  // 2. ตรวจจับการนำพัสดุออกจากกล่อง (กดปุ่มสีฟ้า B1 / PC13 บนบอร์ด Nucleo)
+	  // 2. ตรวจจับการนำพัสดุออกจากกล่อง (กดปุ่มสีฟ้า B1 / PC13 หรือรับคำสั่ง 'R' จาก UART)
 	  else
 	  {
-		  if (HAL_GPIO_ReadPin(B1_GPIO_Port, B1_Pin) == GPIO_PIN_RESET)
+		  bool button_pressed = (HAL_GPIO_ReadPin(B1_GPIO_Port, B1_Pin) == GPIO_PIN_RESET) &&
+		                        (now - last_button_press_tick > 500);
+		  if (button_pressed || remote_reset_requested)
 		  {
-			  if (now - last_button_press_tick > 500) // Debounce ปุ่ม 500ms
+			  if (button_pressed)
 			  {
 				  last_button_press_tick = now;
-				  parcel_present = false;
-				  HAL_GPIO_WritePin(GPIOA, LD2_Pin, GPIO_PIN_RESET); // ดับไฟสีเขียว
-
-				  // ส่งเสียง Beep สั้นแจ้งเตือนนำพัสดุออก
-				  BUZZER_ON();
-				  beep_end_tick = now + 150;
-
-				  snprintf(uart1_tx_buf, sizeof(uart1_tx_buf), "EVENT: PARCEL_OUT | P:0,V:0,A:%d\r\n", alarm_active ? 1 : 0);
-				  HAL_UART_Transmit(&huart1, (uint8_t *)uart1_tx_buf, strlen(uart1_tx_buf), 100);
-				  HAL_UART_Transmit(&huart2, (uint8_t *)uart1_tx_buf, strlen(uart1_tx_buf), 100);
+				  if (!alarm_active)
+				  {
+					  // ส่งเสียง Beep สั้นแจ้งเตือนนำพัสดุออก
+					  BUZZER_ON();
+					  beep_end_tick = now + 150;
+				  }
 			  }
+			  remote_reset_requested = false;
+			  parcel_present = false;
+			  HAL_GPIO_WritePin(GPIOA, LD2_Pin, GPIO_PIN_RESET); // ดับไฟสีเขียว
+
+			  snprintf(uart1_tx_buf, sizeof(uart1_tx_buf), "EVENT: PARCEL_OUT | P:0,V:0,A:%d\r\n", alarm_active ? 1 : 0);
+			  HAL_UART_Transmit(&huart1, (uint8_t *)uart1_tx_buf, strlen(uart1_tx_buf), 100);
+			  HAL_UART_Transmit(&huart2, (uint8_t *)uart1_tx_buf, strlen(uart1_tx_buf), 100);
 		  }
 	  }
 
@@ -391,13 +400,13 @@ static void MX_GPIO_Init(void)
   GPIO_InitStruct.Pin = BUZZER_Pin;
   GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_OD;
   GPIO_InitStruct.Pull = GPIO_NOPULL;
-  GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_HIGH;
+  GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
   HAL_GPIO_Init(BUZZER_GPIO_Port, &GPIO_InitStruct);
 
   /*Configure GPIO pin : PARCEL_SENSOR_Pin */
   GPIO_InitStruct.Pin = PARCEL_SENSOR_Pin;
   GPIO_InitStruct.Mode = GPIO_MODE_INPUT;
-  GPIO_InitStruct.Pull = GPIO_NOPULL;
+  GPIO_InitStruct.Pull = GPIO_PULLUP;
   HAL_GPIO_Init(PARCEL_SENSOR_GPIO_Port, &GPIO_InitStruct);
 
   /* EXTI interrupt init*/
@@ -450,14 +459,21 @@ void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
     }
     else if (uart1_rx_byte == 'R' || uart1_rx_byte == 'r')
     {
-      // คำสั่ง Reset / Clear พัสดุ (เจ้าของมารับของแล้ว)
-      parcel_present = false;
-      HAL_GPIO_WritePin(GPIOA, LD2_Pin, GPIO_PIN_RESET);
-      snprintf(uart1_tx_buf, sizeof(uart1_tx_buf), "EVENT: PARCEL_OUT | P:0,V:0,A:%d\r\n", alarm_active ? 1 : 0);
-      HAL_UART_Transmit(&huart1, (uint8_t *)uart1_tx_buf, strlen(uart1_tx_buf), 100);
-      HAL_UART_Transmit(&huart2, (uint8_t *)uart1_tx_buf, strlen(uart1_tx_buf), 100);
+      // ส่งต่อให้ while(1) เคลียร์พัสดุและตอบ UART อย่างปลอดภัยนอก ISR
+      remote_reset_requested = true;
     }
 
+    HAL_UART_Receive_IT(&huart1, &uart1_rx_byte, 1);
+  }
+}
+
+void HAL_UART_ErrorCallback(UART_HandleTypeDef *huart)
+{
+  if (huart->Instance == USART1)
+  {
+    __HAL_UART_CLEAR_OREFLAG(huart);
+    __HAL_UART_CLEAR_FEFLAG(huart);
+    __HAL_UART_CLEAR_NEFLAG(huart);
     HAL_UART_Receive_IT(&huart1, &uart1_rx_byte, 1);
   }
 }
