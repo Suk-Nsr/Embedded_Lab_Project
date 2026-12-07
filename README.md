@@ -66,7 +66,6 @@ Embedded_Lab_Project/
 │           ├── Inc/main.h           # GPIO pin definitions & user labels
 │           └── Src/main.c           # Non-blocking superloop, EXTI0 & USART1 IRQ logic
 ├── IoT_Bridge/                      # NodeMCU ESP32-S3 N16R8 Arduino sketch & specs
-│   ├── HANDOFF.md                   # Integration checklist & hardware/cloud gotchas
 │   ├── UART_PROTOCOL.md             # STM32 <-> ESP32-S3 serial framing specification
 │   └── ParcelGuard_Bridge/
 │       ├── ParcelGuard_Bridge.ino   # Wi-Fi, UART parser, Firebase telemetry & command bridge

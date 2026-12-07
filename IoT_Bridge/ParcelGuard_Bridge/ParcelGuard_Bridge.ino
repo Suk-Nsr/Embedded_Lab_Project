@@ -9,7 +9,7 @@
  *   - T20: Downlink command receiver (/parcelguard/command -> STM32 + /parcelguard/commandAck)
  *
  * No external Firebase library required — uses built-in WiFiClientSecure + HTTPClient.
- * Data Contract: Frontend/SCHEMA.md | Handoff Notes: IoT_Bridge/HANDOFF.md
+ * Data Contract: Frontend/SCHEMA.md | UART Protocol: IoT_Bridge/UART_PROTOCOL.md
  *
  * Interactive Serial Monitor (115200 baud, Newline):
  *   - Type M, T, or R       : sends 1-byte command to STM32 over Serial1
@@ -718,7 +718,7 @@ void pollFirebaseCommands() {
     pendingAckId[sizeof(pendingAckId) - 1] = '\0';
   }
 
-  // Per HANDOFF.md: STM32 updates alarm_active silently on 'M'/'T' until next heartbeat.
+  // STM32 updates alarm_active silently on 'M'/'T' until next heartbeat.
   // Update status/alarm right away so UI reflects Mute/Panic immediately (do NOT push PANIC event).
   if (cmd == 'M') {
     stats.alarm = 0;
