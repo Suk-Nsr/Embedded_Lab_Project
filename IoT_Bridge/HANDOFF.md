@@ -4,8 +4,8 @@
 
 > **สถานะปัจจุบันของทีม:**
 > * **`Embedded_Firmware/` (STM32):** เสร็จสมบูรณ์แล้ว (พร้อมส่ง/รับ UART ตามโปรโตคอลด้านล่าง)
-> * **`Frontend/` (Web App):** เสร็จแล้ว (เหลือแค่ใส่ค่า Firebase Config ใน `Frontend/js/config.js` และ Deploy)
-> * **`IoT_Bridge/` (ESP32-S3):** กำลังเริ่มต้น (ต้องพัฒนาตัวกลางเชื่อม UART $\leftrightarrow$ Firebase)
+> * **`Frontend/` (Web App):** เสร็จสมบูรณ์แล้ว (เชื่อมต่อ Firebase ใน `Frontend/js/config.js` พร้อมใช้งานและ Deploy)
+> * **`IoT_Bridge/` (ESP32-S3):** เสร็จสมบูรณ์แล้วใน [`ParcelGuard_Bridge.ino`](./ParcelGuard_Bridge/ParcelGuard_Bridge.ino) (เอกสารนี้เก็บไว้อ้างอิงขั้นตอนการเชื่อมต่อและ Gotchas หน้างาน)
 
 ---
 
@@ -96,4 +96,4 @@
 * รายละเอียดขาต่อและโปรโตคอลฝั่ง STM32: [Embedded_Firmware/HARDWARE_SETUP.md](../Embedded_Firmware/HARDWARE_SETUP.md)
 * โค้ดรับ-ส่ง UART ฝั่ง STM32: [Embedded_Firmware/Project_Firmware/Core/Src/main.c](../Embedded_Firmware/Project_Firmware/Core/Src/main.c)
 * โค้ดอ่าน Firebase ฝั่ง Web App: [Frontend/js/dataSource.js](../Frontend/js/dataSource.js) และ [Frontend/js/app.js](../Frontend/js/app.js)
-* การทดสอบร่วมกันขั้นถัดไป: เมื่อฝั่ง `IoT_Bridge` พร้อมแล้ว นัดต่อสายทดสอบ **`T26` (STM32 $\leftrightarrow$ ESP32-S3 UART)** และ **`T27–T29` (End-to-End กับหน้าเว็บ)** ร่วมกับ Search และ Yok ได้เลยครับ
+* ขั้นตอนการใช้งานจริง: คัดลอก [`secrets.example.h`](./ParcelGuard_Bridge/secrets.example.h) เป็น `secrets.h` แล้วกรอกค่า Wi-Fi และ Firebase URL จากนั้น Flash [`ParcelGuard_Bridge.ino`](./ParcelGuard_Bridge/ParcelGuard_Bridge.ino) ลง ESP32-S3 (ทดสอบร่วมกับ `Embedded_Firmware/` และ `Frontend/` ในขั้น Integration Test `T26–T29` แล้ว)

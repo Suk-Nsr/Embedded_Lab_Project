@@ -1,6 +1,6 @@
 # ParcelGuard — Task 18: STM32 ↔ ESP32-S3 UART Protocol Spec
 
-This document specifies the serial protocol between the **STM32 NUCLEO-F411RE** (`Embedded_Firmware/`) and **NodeMCU ESP32-S3 N16R8** (`IoT_Bridge/`) and defines the ESP32-S3 parser behavior implemented in [`ParcelGuard_UART.ino`](./ParcelGuard_UART/ParcelGuard_UART.ino).
+This document specifies the serial protocol between the **STM32 NUCLEO-F411RE** (`Embedded_Firmware/`) and **NodeMCU ESP32-S3 N16R8** (`IoT_Bridge/`) and defines the ESP32-S3 parser behavior implemented in [`ParcelGuard_Bridge.ino`](./ParcelGuard_Bridge/ParcelGuard_Bridge.ino).
 
 ---
 
